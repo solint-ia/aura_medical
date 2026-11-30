@@ -17,7 +17,8 @@
     "storage:migrate": "tsx --env-file=.env scripts/migrate-catalog-images.ts",
     "images:trim": "tsx scripts/trim-product-images.ts",
     "check:colors": "node scripts/check-hardcoded-colors.mjs",
-    "admin:reset-password": "tsx --env-file=.env scripts/reset-admin-password.ts"
+    "admin:reset-password": "tsx --env-file=.env scripts/reset-admin-password.ts",
+    "pbserum:require-protocol": "tsx --env-file=.env scripts/pbserum-require-protocol.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.4.0",
