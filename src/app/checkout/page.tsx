@@ -216,6 +216,43 @@ function CheckoutContent() {
 
   const [step, setStep] = useState<Step>(1);
 
+  // Ampolas vendidas só com protocolo: confere ao abrir o checkout (com o
+  // histórico da conta) para não deixar o cliente descobrir só ao pagar.
+  // O bloqueio definitivo continua em /api/payment/process.
+  const [protocolBlock, setProtocolBlock] = useState<{ itemKey: string; message: string; protocols: { name: string; slug: string }[] } | null>(null);
+  const protocolItemKey = items.map((item) => item.id).sort().join("|");
+  useEffect(() => {
+    if (!isHydrated || !authToken || !protocolItemKey) return;
+    let cancelled = false;
+    void fetch("/api/cart/quote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
+      body: JSON.stringify({ items: items.map((item) => ({ id: item.id, quantity: item.quantity })) }),
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const blocked: { protocols: { name: string; slug: string }[] }[] = data.protocolRequirement ?? [];
+        setProtocolBlock(
+          blocked.length
+            ? {
+                itemKey: protocolItemKey,
+                message: data.protocolRequirementMessage,
+                protocols: [...new Map(blocked.flatMap((entry) => entry.protocols).map((protocol) => [protocol.slug, protocol])).values()],
+              }
+            : null,
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // `items` muda a cada ajuste de quantidade; a regra só depende de quais itens estão no carrinho.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHydrated, authToken, protocolItemKey]);
+  // Resultado de um carrinho anterior não vale para o atual.
+  const protocolBlocked = protocolBlock?.itemKey === protocolItemKey ? protocolBlock : null;
+
   const [card, setCard] = useState<CardForm>({
     name: "",
     number: "",
@@ -1089,6 +1126,23 @@ function CheckoutContent() {
         </span>
       </div>
 
+      {protocolBlocked ? (
+        <div role="alert" className="mb-6 rounded-2xl border border-amber-500/40 bg-amber-500/8 px-5 py-4 text-sm text-content">
+          <p className="font-semibold">Não é possível finalizar este pedido ainda.</p>
+          <p className="mt-1 text-content/80">{protocolBlocked.message}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {protocolBlocked.protocols.map((protocol) => (
+              <Link key={protocol.slug} href={`/protocolos/${protocol.slug}`} className="rounded-full border border-content/15 bg-card px-3 py-1.5 text-xs font-semibold hover:border-accent">
+                Ver {protocol.name}
+              </Link>
+            ))}
+            <Link href="/carrinho" className="rounded-full border border-content/15 bg-card px-3 py-1.5 text-xs font-semibold hover:border-accent">
+              Voltar ao carrinho
+            </Link>
+          </div>
+        </div>
+      ) : null}
+
       {/* Stepper Header (Passo 1: Endereço & Frete | Passo 2: Pagamento & Revisão) */}
       <div className="mb-8 flex items-center justify-between border-b border-content/12 pb-4 font-mono text-xs uppercase tracking-wider">
         <button
@@ -1292,7 +1346,7 @@ function CheckoutContent() {
 
             <button
               type="submit"
-              disabled={!selectedAddress || shippingLoading || !selectedShippingOption}
+              disabled={!selectedAddress || shippingLoading || !selectedShippingOption || Boolean(protocolBlocked)}
               className="rounded-xl bg-accent px-8 py-3.5 font-bold text-xs text-accent-fg transition-all hover:bg-accent shadow-md active:scale-[0.99] disabled:opacity-50"
             >
               Continuar para Pagamento →
@@ -1551,7 +1605,7 @@ function CheckoutContent() {
 
           <button
             type="submit"
-            disabled={processingPayment}
+            disabled={processingPayment || Boolean(protocolBlocked)}
             className="w-full rounded-xl bg-accent py-4 text-base font-bold text-accent-fg transition-all hover:bg-accent shadow-lg active:scale-[0.99] disabled:opacity-50"
           >
             {processingPayment
