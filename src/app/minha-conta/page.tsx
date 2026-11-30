@@ -87,7 +87,13 @@ function CustomerPortalContent() {
   } = useAuth();
   const { items: cartItems, addToCart, clearCart } = useCart();
 
-  const [activeTab, setActiveTab] = useState<TabType>("pedidos");
+  // `?aba=perfil` abre direto a aba pedida; o link "Minha conta e senha" do admin usa isso.
+  const [requestedTab] = useState<TabType | null>(() => {
+    if (typeof window === "undefined") return null;
+    const tab = new URLSearchParams(window.location.search).get("aba");
+    return tab === "pedidos" || tab === "enderecos" || tab === "perfil" ? tab : null;
+  });
+  const [activeTab, setActiveTab] = useState<TabType>(requestedTab ?? "pedidos");
 
   // Re-order modal state
   const [reorderOrder, setReorderOrder] = useState<Order | null>(null);
@@ -123,12 +129,12 @@ function CustomerPortalContent() {
   const [profileErrorMsg, setProfileErrorMsg] = useState("");
   const [passwordLoading, setPasswordLoading] = useState(false);
 
-  // REDIRECT ADMIN USERS TO /admin via useEffect side-effect
+  // Admin que cai aqui sem pedir uma aba vai para o painel; pedindo (ex.: trocar a senha), fica.
+  const isAdmin = Boolean(user && (user.role === "ADMIN" || user.email.toLowerCase() === "contato@auraregenera.com"));
+  const redirectAdmin = isAdmin && !requestedTab;
   useEffect(() => {
-    if (user && isHydrated && (user.role === "ADMIN" || user.email.toLowerCase() === "contato@auraregenera.com")) {
-      router.push("/admin");
-    }
-  }, [user, isHydrated, router]);
+    if (isHydrated && redirectAdmin) router.push("/admin");
+  }, [isHydrated, redirectAdmin, router]);
 
   if (!isHydrated) {
     return (
@@ -138,7 +144,7 @@ function CustomerPortalContent() {
     );
   }
 
-  if (user && (user.role === "ADMIN" || user.email.toLowerCase() === "contato@auraregenera.com")) {
+  if (redirectAdmin) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-20 text-center font-mono text-sm text-content/60">
         Redirecionando para o painel administrativo...

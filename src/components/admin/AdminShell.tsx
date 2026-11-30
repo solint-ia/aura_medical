@@ -135,7 +135,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <ChevronLeft className="h-4 w-4" />
               Voltar ao site
             </Link>
-            <Link href="/minha-conta" className="text-xs font-semibold text-content/45 hover:text-content">
+            <Link href="/minha-conta?aba=perfil" className="text-xs font-semibold text-content/45 hover:text-content">
               Minha conta e senha
             </Link>
           </div>
