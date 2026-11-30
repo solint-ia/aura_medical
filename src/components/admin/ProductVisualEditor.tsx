@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowDown, ArrowUp, GripVertical, ImagePlus, Plus, Trash2 } from "lucide-react";
 
 import { assetUrl, type AdminAsset } from "./assetUrl";
@@ -495,14 +496,23 @@ export function ProductVisualEditor({
             onChange={(value) => change("featured", value)}
             label="Destaque na home"
           />
-          {form.featured ? (
-            <SidebarInput
-              label="Ordem do destaque"
-              type="number"
-              value={String(form.featuredOrder ?? "")}
-              onChange={(value) => change("featuredOrder", value ? Number(value) : null)}
-            />
-          ) : null}
+          <p className="-mt-1 text-xs text-content/55">
+            A posição na vitrine, junto dos protocolos, é definida em{" "}
+            <Link href="/admin/destaques" className="font-semibold text-accent hover:underline">
+              Destaques da home
+            </Link>
+            .
+          </p>
+          <AdminSwitch
+            checked={Boolean(form.requiresProtocol)}
+            onChange={(value) => change("requiresProtocol", value)}
+            label="Venda avulsa só com protocolo"
+          />
+          <p className="-mt-1 text-xs text-content/55">
+            {form.requiresProtocol
+              ? `O cliente só compra avulso se levar junto um protocolo com este produto ou já tiver comprado um antes.${(form.protocolUses ?? []).length ? "" : " Nenhum protocolo contém este produto ainda: ninguém novo conseguirá comprá-lo."}`
+              : "Ative para ampolas que não podem ser vendidas sozinhas a quem nunca comprou o protocolo."}
+          </p>
           <AdminField label="Visibilidade" hint="Interno não aparece na vitrine">
             <select
               className={inputClass}

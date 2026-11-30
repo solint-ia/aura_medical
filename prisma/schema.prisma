@@ -212,6 +212,8 @@ model Product {
   visibility       Visibility            @default(PUBLIC)
   featured         Boolean               @default(false)
   featuredOrder    Int?                  @map("featured_order")
+  /// Ampola vendida avulsa só junto de um protocolo que a contenha ou para quem já comprou um deles.
+  requiresProtocol Boolean               @default(false) @map("requires_protocol")
   sortOrder        Int                   @default(0) @map("sort_order")
   publishedAt      DateTime?             @map("published_at") @db.Timestamptz
   createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz
@@ -318,6 +320,8 @@ model Protocol {
   mappingImageId  String?                @map("mapping_image_id") @db.Uuid
   status          PublishStatus          @default(DRAFT)
   visibility      Visibility             @default(PUBLIC)
+  featured        Boolean                @default(false)
+  featuredOrder   Int?                   @map("featured_order")
   sortOrder       Int                    @default(0) @map("sort_order")
   createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz
@@ -329,6 +333,7 @@ model Protocol {
   skus            Sku[]
   caseLinks       ClinicalCaseProtocol[]
 
+  @@index([featured, featuredOrder])
   @@map("catalog_protocols")
 }
 

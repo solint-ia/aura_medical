@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Minus, Plus, ShoppingCart } from "lucide-react";
+import { Check, Layers, Minus, Plus, ShoppingCart } from "lucide-react";
 import type { CatalogItem, CatalogOffer } from "@/data/catalog";
 import { useCart } from "@/context/CartContext";
 import { formatBRL } from "@/lib/format";
@@ -15,7 +16,7 @@ const isOfferSoldOut = (offer: CatalogOffer) => offer.trackStock === true && (of
 
 export function PurchasePanel({ item }: { item: CatalogItem }) {
   const router = useRouter();
-  const { addToCart } = useCart();
+  const { addToCart, items: cartItems } = useCart();
   // A escolha é compartilhada com a galeria quando a página a fornece;
   // isolado (testes, prévias), o painel continua guardando a sua.
   const shared = useVariant();
@@ -43,6 +44,11 @@ export function PurchasePanel({ item }: { item: CatalogItem }) {
     line: item.line,
     presentation: item.presentation,
   } as const;
+
+  const requiredProtocols = item.requiresProtocol?.protocols ?? [];
+  const protocolInCart = item.requiresProtocol
+    ? requiredProtocols.find((protocol) => cartItems.some((entry) => protocol.offerIds.includes(entry.id)))
+    : undefined;
 
   function selectOffer(next: CatalogOffer) {
     setOfferId(next.id);
@@ -140,6 +146,7 @@ export function PurchasePanel({ item }: { item: CatalogItem }) {
         </p>
       ) : (
         <>
+          {item.requiresProtocol ? <ProtocolRequirementNotice protocols={requiredProtocols} inCart={protocolInCart?.name} /> : null}
           {lowStock ? (
             <p className="mt-4 font-mono text-xs font-semibold text-(--line-accent)">
               Últimas {offer.stock} unidades
@@ -172,6 +179,41 @@ export function PurchasePanel({ item }: { item: CatalogItem }) {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** Ampola vinculada a protocolo: explica a regra e aponta os protocolos que liberam a compra. */
+function ProtocolRequirementNotice({ protocols, inCart }: { protocols: { name: string; slug: string }[]; inCart?: string }) {
+  if (inCart) {
+    return (
+      <p role="status" className="mt-4 flex items-start gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/8 p-4 text-sm text-content/80">
+        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
+        <span>
+          <strong className="font-semibold text-content">Compra avulsa liberada.</strong> O {inCart} está no seu carrinho.
+        </span>
+      </p>
+    );
+  }
+  return (
+    <div className="mt-4 rounded-2xl border border-(--line-accent)/35 bg-raised p-4 text-sm text-content/75">
+      <p className="flex items-start gap-2">
+        <Layers className="mt-0.5 h-4 w-4 shrink-0 text-(--line-accent)" aria-hidden />
+        <span>
+          <strong className="font-semibold text-content">Venda avulsa vinculada a protocolo.</strong> Esta ampola é vendida separadamente junto de um protocolo que a contém ou para quem já comprou um deles. Se for o seu caso, siga normalmente: confirmamos no pagamento.
+        </span>
+      </p>
+      {protocols.length ? (
+        <ul className="mt-3 flex flex-wrap gap-2 pl-6">
+          {protocols.map((protocol) => (
+            <li key={protocol.slug}>
+              <Link href={`/protocolos/${protocol.slug}`} className="inline-flex rounded-full border border-content/15 bg-card px-3 py-1.5 text-xs font-semibold text-content hover:border-(--line-accent)">
+                {protocol.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

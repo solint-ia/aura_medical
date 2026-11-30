@@ -42,6 +42,8 @@ export const productSchema = z.object({
   regulatoryName: z.string().max(160).nullish(), regulatoryNumber: z.string().max(60).nullish(), weightGrams: z.number().int().nonnegative().nullish(),
   lengthCm: z.number().positive().nullish(), widthCm: z.number().positive().nullish(), heightCm: z.number().positive().nullish(), featured: z.boolean().default(false),
   featuredOrder: z.number().int().nullish(), sortOrder: z.number().int().default(0), visibility: visibility.default("PUBLIC"),
+  // Sem default: num PATCH que não envia o campo, o `.partial()` o zeraria.
+  requiresProtocol: z.boolean().optional(),
   sections: z.array(sectionSchema).default([]), images: gallerySchema.default([]), pending: z.array(pendingFieldSchema).default([]),
 });
 export const productPatchSchema = productSchema.partial();
@@ -71,6 +73,15 @@ export const protocolSchema = z.object({
   images: gallerySchema.default([]),
 });
 export const protocolPatchSchema = protocolSchema.partial();
+
+/** Vitrine da home: produtos e protocolos na ordem em que aparecem. */
+export const FEATURED_LIMIT = 6;
+export const featuredSchema = z.object({
+  items: z
+    .array(z.object({ kind: z.enum(["product", "protocol"]), id: z.string().uuid() }))
+    .max(FEATURED_LIMIT, `A home mostra no máximo ${FEATURED_LIMIT} destaques.`)
+    .refine((items) => new Set(items.map((item) => `${item.kind}:${item.id}`)).size === items.length, "Um item não pode aparecer duas vezes nos destaques."),
+});
 
 export const caseSchema = z.object({
   slug: slug(120), title: z.string().min(2).max(160), description: z.string().nullish(), professional: z.string().min(2).max(160), country: z.string().max(60).nullish(),

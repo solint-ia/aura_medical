@@ -31,6 +31,7 @@ const emptyProduct: Row = {
   heightCm: null,
   featured: false,
   featuredOrder: null,
+  requiresProtocol: false,
   sortOrder: 0,
   visibility: "PUBLIC",
   sections: [],
@@ -157,6 +158,7 @@ export function ProductAdminForm({ title, endpoint, create = false }: { title: s
       line: undefined,
       category: undefined,
       caseLinks: undefined,
+      protocolUses: undefined,
     };
     try {
       const response = await fetch(endpoint, {

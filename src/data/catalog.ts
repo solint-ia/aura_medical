@@ -85,6 +85,10 @@ export interface CatalogItem {
       foregroundDark: string;
     };
   };
+  /** Venda avulsa só junto de um destes protocolos ou para quem já comprou um deles. */
+  requiresProtocol?: {
+    protocols: { name: string; slug: string; offerIds: string[] }[];
+  };
   protocol?: {
     sessions: string;
     frequency: string;

@@ -15,6 +15,8 @@ import {
   paymentAttemptKey,
 } from "@/lib/paymentAttemptGuard";
 import { isDebitCard, validateCpf } from "@/lib/validators";
+import { protocolRequirementMessage } from "@/lib/protocolRequirement";
+import { checkProtocolRequirement } from "@/server/catalog/protocolRequirement";
 
 const MERCADO_PAGO_ACCESS_TOKEN = process.env.MERCADO_PAGO_ACCESS_TOKEN || "";
 const MERCADO_PAGO_PUBLIC_KEY = process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY || "";
@@ -234,6 +236,18 @@ export async function POST(req: Request) {
     const verifiedCart = await verifyCheckoutItems(items, { allowInternal: auth.role === "ADMIN" });
     if (!verifiedCart.ok) {
       return NextResponse.json({ error: verifiedCart.error }, { status: verifiedCart.status || 400 });
+    }
+
+    // Antes de cobrar: depois da aprovação o pedido precisa ser gravado de qualquer jeito.
+    const protocolViolations = await checkProtocolRequirement(
+      verifiedCart.items.map((item) => item.skuCode),
+      auth.userId
+    );
+    if (protocolViolations.length) {
+      return NextResponse.json(
+        { error: protocolRequirementMessage(protocolViolations), protocolRequirement: protocolViolations },
+        { status: 409 }
+      );
     }
 
     const subtotal = verifiedCart.subtotal;
@@ -609,6 +623,16 @@ export async function POST(req: Request) {
         userMessage = "Dados do cartão incorretos. Verifique o número, validade e CVV.";
       } else if (payData.status_detail === "cc_rejected_insufficient_amount") {
         userMessage = "Saldo/Limite insuficiente no cartão.";
+      } else if (payData.status_detail === "cc_amount_rate_limit_exceeded") {
+        userMessage = "O valor ultrapassa o limite disponível do cartão. Use outro cartão ou pague com Pix.";
+      } else if (payData.status_detail === "cc_rejected_call_for_authorize") {
+        userMessage = "O banco emissor pede que você autorize este pagamento. Entre em contato com ele e tente novamente.";
+      } else if (payData.status_detail === "cc_rejected_card_disabled") {
+        userMessage = "O cartão não está ativo. Ligue para o banco emissor para ativá-lo ou use outro cartão.";
+      } else if (payData.status_detail === "cc_rejected_max_attempts") {
+        userMessage = "Limite de tentativas atingido. Use outro cartão ou pague com Pix.";
+      } else if (payData.status_detail === "cc_rejected_duplicated_payment") {
+        userMessage = "Um pagamento com esse valor já foi feito. Se precisar pagar de novo, use outro cartão ou Pix.";
       } else if (payData.status_detail === "cc_rejected_bad_filled_security_code") {
         userMessage = "Código de segurança (CVV) incorreto.";
       } else if (payData.status_detail === "cc_rejected_high_risk") {

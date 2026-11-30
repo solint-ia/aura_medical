@@ -13,6 +13,12 @@ export const productInclude = {
   pending: true,
   skus: { include: { image: true, swatchImage: true, aliases: true }, orderBy: { sortOrder: "asc" as const } },
   caseLinks: { orderBy: { sortOrder: "asc" as const }, include: { case: { include: { beforeImage: true, afterImage: true, products: { include: { product: { select: { name: true, slug: true } } } }, protocols: { include: { protocol: { select: { name: true, slug: true } } } } } } } },
+  // Protocolos publicados que contêm o produto: liberam a venda avulsa de `requiresProtocol`.
+  protocolUses: {
+    where: { protocol: { status: "PUBLISHED" as const, visibility: "PUBLIC" as const } },
+    orderBy: { protocol: { sortOrder: "asc" as const } },
+    select: { protocol: { select: { name: true, slug: true, skus: { where: { isActive: true }, select: { code: true } } } } },
+  },
 } satisfies Prisma.ProductInclude;
 
 export const protocolInclude = {
@@ -90,6 +96,9 @@ export function mapProduct(row: ProductRow): CatalogItem {
     sections: row.sections.map((section) => ({ title: section.title, body: section.body || undefined, items: section.items })),
     pending: row.pending.map((field) => ({ label: field.label, public: field.isPublic && !field.resolvedAt })),
     clinicalCases: row.caseLinks.filter((link) => link.case.status === "PUBLISHED" && link.case.imageRightsConfirmed).map(({ case: clinicalCase }) => mapClinicalCase(clinicalCase, `/produtos/${row.slug}`)),
+    requiresProtocol: row.requiresProtocol
+      ? { protocols: (row.protocolUses ?? []).map(({ protocol }) => ({ name: protocol.name, slug: protocol.slug, offerIds: protocol.skus.map((sku) => sku.code) })) }
+      : undefined,
   };
 }
 

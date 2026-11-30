@@ -15,12 +15,17 @@ import { formatBRL } from "@/lib/format";
 function CartContent() {
   const { items, updateQuantity, removeFromCart, subtotal, isHydrated, reconcile } = useCart();
   const { authToken } = useAuth();
-  const quoted = useRef(false);
+  // A regra das ampolas depende do conjunto de itens: cota de novo quando ele muda.
+  const itemKey = items.map((item) => item.id).sort().join("|");
+  const quotedKey = useRef("");
   const [priceNotice, setPriceNotice] = useState<string[]>([]);
+  const [protocolNotice, setProtocolNotice] = useState<{ message: string; signedIn: boolean; protocols: { name: string; slug: string }[] } | null>(null);
 
   useEffect(() => {
-    if (!isHydrated || quoted.current || items.length === 0) return;
-    quoted.current = true;
+    if (!isHydrated || quotedKey.current === itemKey) return;
+    quotedKey.current = itemKey;
+    // Carrinho vazio mostra a tela própria; a próxima cotação substitui o aviso.
+    if (items.length === 0) return;
     void fetch("/api/cart/quote", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}) },
@@ -29,8 +34,18 @@ function CartContent() {
       if (!response.ok) return;
       const data = await response.json();
       setPriceNotice(reconcile(data.items));
+      const blocked: { protocols: { name: string; slug: string }[] }[] = data.protocolRequirement ?? [];
+      setProtocolNotice(
+        blocked.length
+          ? {
+              message: data.protocolRequirementMessage,
+              signedIn: Boolean(data.signedIn),
+              protocols: [...new Map(blocked.flatMap((entry) => entry.protocols).map((protocol) => [protocol.slug, protocol])).values()],
+            }
+          : null,
+      );
     });
-  }, [authToken, isHydrated, items, reconcile]);
+  }, [authToken, isHydrated, itemKey, items, reconcile]);
 
   if (!isHydrated) {
     return (
@@ -73,6 +88,21 @@ function CartContent() {
             ? `O preço de ${priceNotice[0]} foi atualizado.`
             : `Os preços de ${priceNotice.join(", ")} foram atualizados.`}
         </p>
+      ) : null}
+      {protocolNotice ? (
+        <div role="status" className="mb-5 rounded-2xl border border-amber-500/40 bg-amber-500/8 px-5 py-4 text-sm text-content">
+          <p>{protocolNotice.message}</p>
+          {!protocolNotice.signedIn ? <p className="mt-1 text-content/70">Já comprou o protocolo antes? Entre na sua conta para liberar a compra.</p> : null}
+          {protocolNotice.protocols.length ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {protocolNotice.protocols.map((protocol) => (
+                <Link key={protocol.slug} href={`/protocolos/${protocol.slug}`} className="rounded-full border border-content/15 bg-card px-3 py-1.5 text-xs font-semibold hover:border-accent">
+                  Ver {protocol.name}
+                </Link>
+              ))}
+            </div>
+          ) : null}
+        </div>
       ) : null}
       {/* Top Header */}
       <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-content/12 pb-6">

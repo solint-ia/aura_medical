@@ -30,35 +30,47 @@ export async function getPublishedProducts(filters: { lineSlug?: string; categor
   return rows.map(mapProduct);
 }
 
-export async function getFeaturedProducts(limit = 6) {
-  const [lines, candidates] = await Promise.all([
+/**
+ * Vitrine da home: primeiro os destaques escolhidos no admin (produtos e
+ * protocolos, na ordem de `featuredOrder`); as vagas que sobrarem recebem
+ * produtos em rodízio diário, repartidos entre as marcas.
+ */
+export async function getFeaturedItems(limit = 6) {
+  const sellable = { ...publishedPublic, skus: { some: { isActive: true } } };
+  const [lines, candidates, curatedProtocols] = await Promise.all([
     prisma.line.findMany({ where: { status: "PUBLISHED" }, orderBy: { sortOrder: "asc" }, select: { id: true } }),
-    prisma.product.findMany({
-      where: { ...publishedPublic, skus: { some: { isActive: true } } },
-      include: productInclude,
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    }),
+    prisma.product.findMany({ where: sellable, include: productInclude, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
+    prisma.protocol.findMany({ where: { ...sellable, featured: true }, include: protocolInclude }),
   ]);
   if (lines.length === 0) return [];
+
+  const last = Number.MAX_SAFE_INTEGER;
+  const curated = [
+    ...candidates.filter((product) => product.featured).map((row) => ({ order: row.featuredOrder ?? last, name: row.name, item: mapProduct(row) })),
+    ...curatedProtocols.map((row) => ({ order: row.featuredOrder ?? last, name: row.name, item: mapProtocol(row) })),
+  ]
+    .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "pt-BR"))
+    .slice(0, limit)
+    .map((entry) => entry.item);
+
+  const remaining = limit - curated.length;
+  if (remaining <= 0) return curated;
 
   const dailySeed = Number(new Date().toISOString().slice(0, 10).replaceAll("-", ""));
   const dailyScore = (slug: string) =>
     (slug.split("").reduce((sum, char) => sum + char.charCodeAt(0), dailySeed) * 2654435761) >>> 0;
+  const rotation = candidates.filter((product) => !product.featured);
   const orderedByLine = new Map(
     lines.map((line) => [
       line.id,
-      candidates.filter((product) => product.lineId === line.id).sort((a, b) => {
-        if (a.featured !== b.featured) return a.featured ? -1 : 1;
-        if (a.featured && b.featured) return (a.featuredOrder ?? Number.MAX_SAFE_INTEGER) - (b.featuredOrder ?? Number.MAX_SAFE_INTEGER);
-        return dailyScore(a.slug) - dailyScore(b.slug);
-      }),
+      rotation.filter((product) => product.lineId === line.id).sort((a, b) => dailyScore(a.slug) - dailyScore(b.slug)),
     ]),
   );
 
   const selected = [] as typeof candidates;
   const selectedIds = new Set<string>();
-  const baseQuota = Math.floor(limit / lines.length);
-  const remainder = limit % lines.length;
+  const baseQuota = Math.floor(remaining / lines.length);
+  const remainder = remaining % lines.length;
   lines.forEach((line, index) => {
     const quota = baseQuota + (index < remainder ? 1 : 0);
     for (const product of (orderedByLine.get(line.id) ?? []).slice(0, quota)) {
@@ -67,14 +79,14 @@ export async function getFeaturedProducts(limit = 6) {
     }
   });
 
-  if (selected.length < limit) {
-    for (const product of candidates.filter((candidate) => !selectedIds.has(candidate.id))) {
+  if (selected.length < remaining) {
+    for (const product of rotation.filter((candidate) => !selectedIds.has(candidate.id))) {
       selected.push(product);
-      if (selected.length === limit) break;
+      if (selected.length === remaining) break;
     }
   }
 
-  return selected.slice(0, limit).map(mapProduct);
+  return [...curated, ...selected.slice(0, remaining).map(mapProduct)];
 }
 
 export async function getProductBySlug(slug: string) {

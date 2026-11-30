@@ -48,6 +48,8 @@ Preços exibidos pelo cliente não são confiáveis. O checkout sempre resolve n
 ## Regras de negócio
 
 - A Home contém Hero, até seis destaques e FAQ geral. O catálogo completo fica em `/catalogo`; preços não aparecem na vitrine.
+- Os destaques da Home misturam produtos e protocolos (`featured`/`featuredOrder` nos dois) e são montados em `/admin/destaques`, na ordem do site. Vagas não escolhidas recebem o rodízio diário de produtos por marca (`getFeaturedItems`).
+- Produto com `requiresProtocol` só é vendido avulso se o carrinho tiver um protocolo que o contém ou se o cliente já comprou antes (pedido não cancelado) esse produto ou um protocolo com ele. O bloqueio fica em `/api/payment/process`, antes da cobrança (`checkProtocolRequirement`); carrinho e página do produto só avisam. `/api/orders` não bloqueia, porque o pagamento já foi aprovado.
 - Cada `Sku` é uma variação de compra: com mais de uma ativa, a página mostra a escolha — círculos quando a variação tem cor ou foto (`swatchColor`/`swatchImageId`), pílulas quando não tem. `Product.variantName` nomeia a escolha e escolher uma variação troca preço, estoque e foto da galeria.
 - Compra existe somente no detalhe: “Comprar agora” adiciona o item e segue ao checkout; “Adicionar ao carrinho” permanece na página.
 - Cartão de crédito permite até 12x, débito é sempre à vista e PIX tem 5% de desconto.
