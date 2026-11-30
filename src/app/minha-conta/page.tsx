@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -88,11 +88,9 @@ function CustomerPortalContent() {
   const { items: cartItems, addToCart, clearCart } = useCart();
 
   // `?aba=perfil` abre direto a aba pedida; o link "Minha conta e senha" do admin usa isso.
-  const [requestedTab] = useState<TabType | null>(() => {
-    if (typeof window === "undefined") return null;
-    const tab = new URLSearchParams(window.location.search).get("aba");
-    return tab === "pedidos" || tab === "enderecos" || tab === "perfil" ? tab : null;
-  });
+  // `useSearchParams`, não `window.location`: na navegação interna a URL só muda depois do render.
+  const abaParam = useSearchParams().get("aba");
+  const requestedTab: TabType | null = abaParam === "pedidos" || abaParam === "enderecos" || abaParam === "perfil" ? abaParam : null;
   const [activeTab, setActiveTab] = useState<TabType>(requestedTab ?? "pedidos");
 
   // Re-order modal state
@@ -1062,7 +1060,9 @@ export default function MinhaContaPage() {
     <AccreditationProvider>
       <SiteHeader />
       <main className="bg-canvas min-h-screen">
-        <CustomerPortalContent />
+        <Suspense fallback={<div className="mx-auto max-w-4xl px-4 py-20 text-center font-mono text-sm text-content/60">Carregando painel do cliente...</div>}>
+          <CustomerPortalContent />
+        </Suspense>
       </main>
       <SiteFooter />
     </AccreditationProvider>
