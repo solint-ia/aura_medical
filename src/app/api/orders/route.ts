@@ -5,6 +5,7 @@ import { verifyAuthToken } from "@/lib/auth";
 import { calculateCheckoutTotal, verifyCheckoutItems } from "@/lib/checkoutPricing";
 import { fetchMercadoPagoPayment } from "@/lib/mercadopago";
 import { consumeStock } from "@/server/catalog/stock";
+import { PIX_DISCOUNT_RATE } from "@/lib/pixDiscount";
 
 /** Tolerância na comparação de valores (centavos de arredondamento). */
 const AMOUNT_TOLERANCE = 0.02;
@@ -157,7 +158,7 @@ export async function POST(req: Request) {
     const metadataShippingCost = payment.shippingCost;
     const paidShippingCost = typeof payment.amount === "number"
       ? pricingMethod === "pix"
-        ? payment.amount / 0.95 - subtotal
+        ? payment.amount / (1 - PIX_DISCOUNT_RATE) - subtotal
         : payment.amount - subtotal
       : Number(requestedShippingCost);
     const shippingCost = Math.round(

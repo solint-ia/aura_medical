@@ -1,5 +1,6 @@
 import { MAX_DISTINCT_ITEMS, MAX_QUANTITY_PER_ITEM } from "@/lib/checkoutLimits";
 import { roundMoney } from "@/lib/money";
+import { applyPixDiscount } from "@/lib/pixDiscount";
 
 export interface CheckoutItemInput { id?: unknown; quantity?: unknown }
 /** Embalagem de uma unidade, em cm e kg, quando o produto tem medidas cadastradas. */
@@ -67,9 +68,6 @@ export async function verifyCheckoutItems(
 }
 
 export function calculateCheckoutTotal(subtotal: number, paymentMethod: "card" | "pix", shippingCost = 0): number {
-  const totalBeforeDiscount = subtotal + shippingCost;
-  // Desconto de 5% no PIX desativado a pedido (mantido comentado para reaproveitamento futuro):
-  // const pixDiscount = paymentMethod === "pix" ? totalBeforeDiscount * 0.05 : 0;
-  // return roundMoney(totalBeforeDiscount - pixDiscount);
-  return roundMoney(totalBeforeDiscount);
+  const totalBeforeDiscount = roundMoney(subtotal + shippingCost);
+  return paymentMethod === "pix" ? applyPixDiscount(totalBeforeDiscount) : totalBeforeDiscount;
 }

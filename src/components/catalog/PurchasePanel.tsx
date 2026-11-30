@@ -9,6 +9,7 @@ import { useCart } from "@/context/CartContext";
 import { formatBRL } from "@/lib/format";
 import { MAX_QUANTITY_PER_ITEM } from "@/lib/checkoutLimits";
 import { roundMoney } from "@/lib/money";
+import { PIX_DISCOUNT_LABEL } from "@/lib/pixDiscount";
 import { useVariant } from "./VariantContext";
 import { VariantSwatches } from "./VariantSwatches";
 
@@ -152,7 +153,7 @@ export function PurchasePanel({ item }: { item: CatalogItem }) {
               Últimas {offer.stock} unidades
             </p>
           ) : null}
-          <p className="mt-4 text-sm text-content/65">Até 12x no cartão de crédito ou à vista no débito e no PIX{/* · 5% de desconto no PIX */}</p>
+          <p className="mt-4 text-sm text-content/65">Até 12x no cartão de crédito, à vista no débito ou {PIX_DISCOUNT_LABEL} de desconto no Pix</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <button
               type="button"

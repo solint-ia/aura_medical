@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { AdminField, AdminSwitch, inputClass } from "./AdminUi";
 import { MediaPicker } from "./AdminSelectors";
 import { formErrorMessage } from "./formErrors";
+import { applyPixDiscount } from "@/lib/pixDiscount";
 
 type Row = Record<string, unknown> & {
   id?: string;
@@ -459,7 +460,7 @@ export function SkuManager({
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p className="font-mono text-xs text-content/55">
-            Prévia: 10× de {BRL.format(price / 10)} · PIX {BRL.format(price * 0.95)}
+            Prévia: 10× de {BRL.format(price / 10)} · PIX {BRL.format(applyPixDiscount(price))}
           </p>
           <button
             type="button"

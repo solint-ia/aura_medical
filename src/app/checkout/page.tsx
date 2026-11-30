@@ -27,6 +27,8 @@ import { CardBrandBadge } from "@/components/ui/CardBrandBadge";
 import { UserAddress, useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { formatBRL } from "@/lib/format";
+import { roundMoney } from "@/lib/money";
+import { applyPixDiscount, PIX_DISCOUNT_LABEL, pixDiscountAmount } from "@/lib/pixDiscount";
 import {
   detectCardBrand,
   detectCardBrandOrNull,
@@ -542,15 +544,9 @@ function CheckoutContent() {
   const shippingCost = selectedShippingOption?.price ?? 0;
 
   const orderTotalBeforeDiscount = subtotal + shippingCost;
-  /** Incentivo para pagamento à vista: 5% de desconto no valor total pago via Pix (desativado/comentado a pedido). */
-  // const PIX_DISCOUNT_RATE = 0.05;
-  // const pixDiscountAmount = Math.round(orderTotalBeforeDiscount * PIX_DISCOUNT_RATE * 100) / 100;
-  // const totalPrice =
-  //   Math.round(
-  //     (paymentMethod === "pix" ? orderTotalBeforeDiscount - pixDiscountAmount : orderTotalBeforeDiscount) * 100
-  //   ) / 100;
-  const pixDiscountAmount = 0;
-  const totalPrice = Math.round(orderTotalBeforeDiscount * 100) / 100;
+  // Mesma conta do servidor (`calculateCheckoutTotal`): o Pix desconta sobre produtos + frete.
+  const pixDiscount = pixDiscountAmount(orderTotalBeforeDiscount);
+  const totalPrice = paymentMethod === "pix" ? applyPixDiscount(orderTotalBeforeDiscount) : roundMoney(orderTotalBeforeDiscount);
 
   // Step 1 Validation: Must have a selected address
   const handleContinueToPayment = (e: React.FormEvent) => {
@@ -1340,7 +1336,7 @@ function CheckoutContent() {
                 {formatBRL(orderTotalBeforeDiscount)}
               </p>
               <p className="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1">
-                <Sparkles className="h-3.5 w-3.5" /> No PIX por {formatBRL(orderTotalBeforeDiscount - pixDiscountAmount)} (Economize {formatBRL(pixDiscountAmount)})
+                <Sparkles className="h-3.5 w-3.5" /> No Pix por {formatBRL(applyPixDiscount(orderTotalBeforeDiscount))} ({PIX_DISCOUNT_LABEL} de desconto: economize {formatBRL(pixDiscount)})
               </p>
             </div>
 
@@ -1377,13 +1373,12 @@ function CheckoutContent() {
               <p>📍 <strong className="text-content">Endereço Selecionado:</strong> {selectedAddress.street}, {selectedAddress.number} {selectedAddress.complement && `(${selectedAddress.complement})`} - {selectedAddress.city}</p>
               <p>🚚 <strong className="text-content">Frete Escolhido:</strong> {selectedShippingOption ? selectedShippingOption.name : "Frete Padrão"} ({formatBRL(shippingCost)})</p>
               <p>🧾 <strong className="text-content">Subtotal + Frete:</strong> {formatBRL(orderTotalBeforeDiscount)}</p>
-              {/* Desconto PIX desativado a pedido (comentado para reaproveitamento futuro)
               {paymentMethod === "pix" && (
                 <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 font-semibold py-0.5">
-                  <span>🏷️ Desconto PIX (5% OFF):</span>
-                  <span className="font-bold">-{formatBRL(pixDiscountAmount)}</span>
+                  <span>🏷️ Desconto Pix ({PIX_DISCOUNT_LABEL}):</span>
+                  <span className="font-bold">-{formatBRL(pixDiscount)}</span>
                 </div>
-              )} */}
+              )}
               <div className="pt-2 border-t border-content/10 flex items-center justify-between text-sm">
                 <span className="text-content font-bold">💰 Valor Total do Pedido:</span>
                 <span className="text-accent font-bold text-base">{formatBRL(totalPrice)}</span>
@@ -1414,9 +1409,9 @@ function CheckoutContent() {
                     : "border-content/15 bg-canvas hover:border-emerald-500/40"
                 }`}
               >
-                {/* <div className="absolute -top-3 right-4 rounded-full bg-emerald-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white shadow-xs">
-                  5% OFF
-                </div> */}
+                <div className="absolute -top-3 right-4 rounded-full bg-emerald-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white shadow-xs">
+                  {PIX_DISCOUNT_LABEL} OFF
+                </div>
 
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
                   <QrCode className="h-6 w-6" />
@@ -1427,7 +1422,8 @@ function CheckoutContent() {
                     Aprovação imediata pelo Mercado Pago.
                   </p>
                   <p className="mt-2 text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                    Total: {formatBRL(orderTotalBeforeDiscount)}
+                    Total: {formatBRL(applyPixDiscount(orderTotalBeforeDiscount))}{" "}
+                    <span className="font-normal text-content/50 line-through">{formatBRL(orderTotalBeforeDiscount)}</span>
                   </p>
                 </div>
               </div>

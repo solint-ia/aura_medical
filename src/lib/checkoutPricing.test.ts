@@ -18,9 +18,12 @@ describe("verifyCheckoutItems", () => {
     expect((await verifyCheckoutItems([{ id: "revytra-c20-nano", quantity }], { resolver })).ok).toBe(false);
   });
 
-  it("calcula total de checkout sem desconto PIX ativo", () => {
-    expect(calculateCheckoutTotal(100, "pix", 10)).toBe(110);
+  it("aplica 3% de desconto no Pix sobre produtos + frete", () => {
+    expect(calculateCheckoutTotal(100, "pix", 10)).toBe(106.7);
     expect(calculateCheckoutTotal(100, "card", 10)).toBe(110);
+    // Caso relatado: subtotal + frete de R$ 800,25 → desconto de R$ 24,01.
+    expect(calculateCheckoutTotal(768.05, "pix", 32.2)).toBe(776.24);
+    expect(calculateCheckoutTotal(768.05, "card", 32.2)).toBe(800.25);
   });
 
   it("recusa mais de 25 itens distintos", async () => {

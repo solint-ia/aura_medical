@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { parsePrice } from "@/lib/money";
 import { AdminSwitch } from "../AdminUi";
 import { formErrorMessage } from "../formErrors";
+import { applyPixDiscount } from "@/lib/pixDiscount";
 
 type Row = Record<string, any>;
 
@@ -255,7 +256,7 @@ function SkuFields({
           ) : !sku ? (
             "Grava ao sair do campo"
           ) : parsed !== null && !compact ? (
-            `PIX ${BRL.format(parsed * 0.95)}`
+            `PIX ${BRL.format(applyPixDiscount(parsed))}`
           ) : null}
         </span>
       </div>
