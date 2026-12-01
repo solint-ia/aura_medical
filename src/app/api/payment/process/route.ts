@@ -5,9 +5,9 @@ import { dbPool } from "@/lib/db";
 import { verifyAuthToken } from "@/lib/auth";
 import { calculateCheckoutTotal, verifyCheckoutItems } from "@/lib/checkoutPricing";
 import {
-  calculateMelhorEnvioShipping,
-  MelhorEnvioError,
-} from "@/lib/melhorEnvio";
+  calculateFrenetShipping,
+  FrenetError,
+} from "@/lib/frenet";
 import {
   cardFingerprint,
   checkAndRecordPaymentAttempt,
@@ -260,12 +260,12 @@ export async function POST(req: Request) {
 
     let shippingOptions;
     try {
-      shippingOptions = await calculateMelhorEnvioShipping(
+      shippingOptions = await calculateFrenetShipping(
         customer.address.cep,
         verifiedCart.items
       );
     } catch (error) {
-      if (error instanceof MelhorEnvioError) {
+      if (error instanceof FrenetError) {
         return NextResponse.json({ error: error.message }, { status: error.status });
       }
       throw error;

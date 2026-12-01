@@ -173,7 +173,7 @@ export async function POST(req: Request) {
       payment.shippingMethod ||
       (typeof shippingMethod === "string" && shippingMethod.trim()
         ? shippingMethod.trim()
-        : "Frete Melhor Envio");
+        : "Frete Correios");
     const totalPrice = calculateCheckoutTotal(subtotal, pricingMethod, shippingCost);
 
     if (Math.abs(Number(requestedTotalPrice) - totalPrice) > AMOUNT_TOLERANCE) {

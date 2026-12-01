@@ -3,9 +3,9 @@ import { verifyAuthToken } from "@/lib/auth";
 import { verifyCheckoutItems } from "@/lib/checkoutPricing";
 import { dbPool } from "@/lib/db";
 import {
-  calculateMelhorEnvioShipping,
-  MelhorEnvioError,
-} from "@/lib/melhorEnvio";
+  calculateFrenetShipping,
+  FrenetError,
+} from "@/lib/frenet";
 import { prisma } from "@/lib/prisma";
 
 async function findOwnedAddressCep(userId: string, addressId: string): Promise<string | null> {
@@ -50,18 +50,18 @@ export async function POST(req: Request) {
       );
     }
 
-    const options = await calculateMelhorEnvioShipping(
+    const options = await calculateFrenetShipping(
       destinationCep,
       verifiedCart.items
     );
 
     return NextResponse.json({
       success: true,
-      source: "melhor-envio-production",
+      source: "frenet",
       options,
     });
   } catch (error) {
-    if (error instanceof MelhorEnvioError) {
+    if (error instanceof FrenetError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
     console.error("Erro interno ao calcular frete:", error);
