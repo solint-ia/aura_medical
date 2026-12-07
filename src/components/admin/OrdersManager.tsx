@@ -5,6 +5,7 @@ import { Download, MapPin, Package, Search, Trash2, Truck, X } from "lucide-reac
 import { useAuth } from "@/context/AuthContext";
 import { formatBRL } from "@/lib/format";
 import { inputClass } from "./AdminUi";
+import { ShippingLabelPanel } from "./ShippingLabelPanel";
 
 interface OrderItem {
   id: string;
@@ -69,6 +70,7 @@ export function OrdersManager() {
   const [trackingFor, setTrackingFor] = useState<AdminOrder | null>(null);
   const [trackingCode, setTrackingCode] = useState("");
   const [deleting, setDeleting] = useState<AdminOrder | null>(null);
+  const [labelFor, setLabelFor] = useState<AdminOrder | null>(null);
 
   const headers = useMemo(
     () => ({ "Content-Type": "application/json", ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}) }),
@@ -263,6 +265,13 @@ export function OrdersManager() {
                 <div className="flex flex-wrap items-start gap-2">
                   <button
                     type="button"
+                    onClick={() => setLabelFor(order)}
+                    className="rounded-full bg-action px-4 py-2 text-xs font-semibold text-action-fg"
+                  >
+                    Etiqueta
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => {
                       setTrackingFor(order);
                       setTrackingCode(order.trackingCode || "");
@@ -320,6 +329,12 @@ export function OrdersManager() {
               Salvar
             </button>
           </div>
+        </Modal>
+      ) : null}
+
+      {labelFor && authToken ? (
+        <Modal title={`Etiqueta do pedido ${labelFor.orderNumber}`} onClose={() => setLabelFor(null)}>
+          <ShippingLabelPanel orderId={labelFor.id} authToken={authToken} onChanged={() => void load()} />
         </Modal>
       ) : null}
 

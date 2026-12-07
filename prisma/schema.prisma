@@ -59,6 +59,8 @@ model Order {
   addressId      String?      @map("address_id") @db.Uuid
   address        UserAddress? @relation(fields: [addressId], references: [id])
   shippingMethod String       @map("shipping_method") @db.VarChar(50)
+  /// Código do serviço escolhido no checkout (ServiceCode da Frenet, ex.: 03298 = PAC).
+  shippingServiceCode String? @map("shipping_service_code") @db.VarChar(30)
   shippingCost   Decimal      @map("shipping_cost") @db.Decimal(10, 2)
   subtotal       Decimal      @map("subtotal") @db.Decimal(10, 2)
   totalPrice     Decimal      @map("total_price") @db.Decimal(10, 2)
@@ -70,8 +72,40 @@ model Order {
   createdAt      DateTime?    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime?    @default(now()) @map("updated_at") @db.Timestamptz
   items          OrderItem[]
+  shippingLabels ShippingLabel[]
 
   @@map("orders")
+}
+
+/// Envio da Frenet de um pedido. Só um envio ativo por pedido (índice parcial na migração 10).
+model ShippingLabel {
+  id              String    @id @default(uuid()) @db.Uuid
+  orderId         String    @map("order_id") @db.Uuid
+  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  attempt         Int       @default(1)
+  /// Order.Id enviado à Frenet: reenviar o mesmo id devolve o mesmo envio, sem duplicar.
+  frenetOrderId   String    @unique @map("frenet_order_id") @db.VarChar(40)
+  shipmentId      String?   @unique @map("shipment_id") @db.VarChar(30)
+  /// 0 criando · 1 criado · 2 pagamento pendente · 4 pago · 5 postado · 7 cancelado/vencido · 9 excluído
+  status          Int       @default(0)
+  serviceCode     String    @map("service_code") @db.VarChar(30)
+  serviceName     String    @map("service_name") @db.VarChar(80)
+  carrierCode     String    @map("carrier_code") @db.VarChar(10)
+  price           Decimal?  @db.Decimal(10, 2)
+  deliveryTime    Int?      @map("delivery_time")
+  weightGrams     Int       @map("weight_grams")
+  lengthCm        Decimal   @map("length_cm") @db.Decimal(6, 1)
+  widthCm         Decimal   @map("width_cm") @db.Decimal(6, 1)
+  heightCm        Decimal   @map("height_cm") @db.Decimal(6, 1)
+  trackingCode    String?   @map("tracking_code") @db.VarChar(60)
+  trackingUrl     String?   @map("tracking_url") @db.VarChar(500)
+  postedAt        DateTime? @map("posted_at") @db.Timestamptz
+  lastError       String?   @map("last_error") @db.Text
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([orderId])
+  @@map("shipping_labels")
 }
 
 model OrderItem {

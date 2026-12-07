@@ -211,6 +211,7 @@ export async function POST(req: Request) {
           userId: auth.userId,
           addressId: addressId || null,
           shippingMethod: verifiedShippingMethod,
+          shippingServiceCode: payment.shippingOptionId || null,
           shippingCost,
           subtotal,
           totalPrice,

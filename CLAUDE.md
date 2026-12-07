@@ -62,6 +62,7 @@ Preços exibidos pelo cliente não são confiáveis. O checkout sempre resolve n
 - Informações La Cutanée não recebidas do fornecedor aparecem como “Ficha técnica em confirmação”; dados internos pendentes ficam apenas no módulo de dados.
 - Antes de acusar falha ao salvar, os editores do admin releem o registro (`matchesSaved`): resposta perdida ou conflito com a própria gravação anterior contam como salvo.
 - O frete é cotado na Frenet (`src/lib/frenet.ts`, só Correios), que recebe as medidas de uma unidade e a quantidade; protocolos usam as medidas da caixa do kit, cadastradas no próprio protocolo; sem peso e dimensões cadastrados, usa a embalagem padrão de 10 × 15 × 20 cm e 0,5 kg.
+- Etiquetas: o admin cria o envio na Frenet sem cobrança, paga com a carteira só depois de confirmar e imprime (`src/server/shipping/labels.ts`). Reenviar o mesmo `Order.Id` nunca duplica; o link da etiqueta não é guardado nem registrado; o cliente recebe o rastreio só na postagem.
 
 ## Conteúdo legado
 
