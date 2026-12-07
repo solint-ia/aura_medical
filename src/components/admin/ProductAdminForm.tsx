@@ -7,6 +7,7 @@ import { SaveBar, toSlug } from "./AdminUi";
 import { ProductVisualEditor } from "./ProductVisualEditor";
 import { formErrorMessage } from "./formErrors";
 import { matchesSaved } from "./savedMatch";
+import { gramsToKgInput, kgInputToGrams } from "./weight";
 
 type Row = Record<string, any>;
 
@@ -46,6 +47,7 @@ function normalizeProduct(product: Row) {
   return {
     ...emptyProduct,
     ...product,
+    weightKg: gramsToKgInput(product.weightGrams),
     specs: product.specs ?? [],
     // Essas linhas são recriadas no servidor a cada salvamento. Não carregue
     // IDs efêmeros para o payload nem para a confirmação de `alreadySaved`.
@@ -141,7 +143,8 @@ export function ProductAdminForm({ title, endpoint, create = false }: { title: s
       variantName: form.variantName || null,
       regulatoryName: form.regulatoryName || null,
       regulatoryNumber: form.regulatoryNumber || null,
-      weightGrams: numberOrNull(form.weightGrams),
+      weightGrams: kgInputToGrams(form.weightKg),
+      weightKg: undefined,
       lengthCm: numberOrNull(form.lengthCm),
       widthCm: numberOrNull(form.widthCm),
       heightCm: numberOrNull(form.heightCm),

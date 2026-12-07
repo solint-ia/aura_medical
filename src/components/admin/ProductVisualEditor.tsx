@@ -561,10 +561,10 @@ export function ProductVisualEditor({
           />
           <div className="grid grid-cols-2 gap-3">
             <SidebarInput
-              label="Peso (g)"
-              type="number"
-              value={String(form.weightGrams ?? "")}
-              onChange={(value) => change("weightGrams", value)}
+              label="Peso (kg)"
+              hint="Ex.: 0,35"
+              value={form.weightKg ?? ""}
+              onChange={(value) => change("weightKg", value)}
             />
             <SidebarInput
               label="Compr. (cm)"

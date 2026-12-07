@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { productPatchSchema, skuPatchSchema, skuSchema } from "./catalog";
+import { productPatchSchema, protocolPatchSchema, skuPatchSchema, skuSchema } from "./catalog";
 
 describe("productPatchSchema", () => {
   it("aceita uma galeria com imagens diferentes", () => {
@@ -43,5 +43,18 @@ describe("skuPatchSchema", () => {
     const result = skuSchema.parse({ code: "enz-slim-plus", price: 300 });
 
     expect(result).toMatchObject({ aliases: [], sortOrder: 0, trackStock: false, isActive: true });
+  });
+});
+
+describe("protocolPatchSchema", () => {
+  it("aceita as medidas da caixa do kit e campos vazios", () => {
+    expect(protocolPatchSchema.parse({ weightGrams: 350, lengthCm: 20.5, widthCm: 15, heightCm: 8 }))
+      .toMatchObject({ weightGrams: 350, lengthCm: 20.5, widthCm: 15, heightCm: 8 });
+    expect(protocolPatchSchema.safeParse({ weightGrams: null, lengthCm: null }).success).toBe(true);
+  });
+
+  it("recusa medidas zeradas ou negativas", () => {
+    expect(protocolPatchSchema.safeParse({ lengthCm: 0 }).success).toBe(false);
+    expect(protocolPatchSchema.safeParse({ weightGrams: -1 }).success).toBe(false);
   });
 });

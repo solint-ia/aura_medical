@@ -69,6 +69,7 @@ export const protocolSchema = z.object({
   sessions: z.string().max(40).default(""), frequency: z.string().max(60).default(""), reconstitution: z.array(z.string()).default([]), application: z.array(z.string()).default([]),
   marking: z.string().default(""), expectedResults: z.array(z.string()).default([]), coverImageId: z.string().uuid().nullish(), mappingImageId: z.string().uuid().nullish(),
   visibility: visibility.default("PUBLIC"), sortOrder: z.number().int().default(0),
+  weightGrams: z.number().int().nonnegative().nullish(), lengthCm: z.number().positive().nullish(), widthCm: z.number().positive().nullish(), heightCm: z.number().positive().nullish(),
   components: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().int().positive(), role: z.string().min(1), sortOrder: z.number().int().default(0) })).default([]),
   images: gallerySchema.default([]),
 });

@@ -323,6 +323,11 @@ model Protocol {
   featured        Boolean                @default(false)
   featuredOrder   Int?                   @map("featured_order")
   sortOrder       Int                    @default(0) @map("sort_order")
+  /// Caixa do kit pronta para envio; sem as quatro medidas, o frete usa a embalagem padrão.
+  weightGrams     Int?                   @map("weight_grams")
+  lengthCm        Decimal?               @map("length_cm") @db.Decimal(6, 1)
+  widthCm         Decimal?               @map("width_cm") @db.Decimal(6, 1)
+  heightCm        Decimal?               @map("height_cm") @db.Decimal(6, 1)
   createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz
   line            Line                   @relation(fields: [lineId], references: [id])

@@ -7,6 +7,7 @@ import { SaveBar, toSlug } from "./AdminUi";
 import { ProtocolVisualEditor } from "./ProtocolVisualEditor";
 import { formErrorMessage } from "./formErrors";
 import { matchesSaved } from "./savedMatch";
+import { gramsToKgInput, kgInputToGrams } from "./weight";
 
 type Row = Record<string, any>;
 
@@ -37,16 +38,23 @@ const empty: Row = {
   mappingImageId: "",
   visibility: "PUBLIC",
   sortOrder: 0,
+  weightGrams: null,
+  lengthCm: null,
+  widthCm: null,
+  heightCm: null,
   components: [],
   images: [],
   skus: [],
   status: "DRAFT",
 };
 
+const numberOrNull = (value: unknown) => (value === "" || value === null || value === undefined ? null : Number(value));
+
 function normalizeProtocol(protocol: Row) {
   return {
     ...empty,
     ...protocol,
+    weightKg: gramsToKgInput(protocol.weightGrams),
     // Componentes e imagens também são recriados. Conserve apenas os campos
     // editáveis para a checagem pós-falha não comparar IDs antigos e novos.
     components: (protocol.components ?? []).map((component: Row) => ({
@@ -140,6 +148,11 @@ export function ProtocolAdminForm({ endpoint, create = false }: { endpoint: stri
       ...form,
       coverImageId: form.coverImageId || null,
       mappingImageId: form.mappingImageId || null,
+      weightGrams: kgInputToGrams(form.weightKg),
+      weightKg: undefined,
+      lengthCm: numberOrNull(form.lengthCm),
+      widthCm: numberOrNull(form.widthCm),
+      heightCm: numberOrNull(form.heightCm),
       line: undefined,
       coverImage: undefined,
       mappingImage: undefined,

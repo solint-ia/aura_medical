@@ -187,7 +187,8 @@ export async function resolveSkus(codes: string[]) {
       unitPrice: Number(row.price), imagePath: mediaUrl(row.image ?? owner?.images[0]?.asset), isActive: row.isActive,
       status: owner?.status, visibility: owner?.visibility, lineStatus: row.product?.line.status || row.protocol?.line.status,
       ...resolvedStock(row),
-      package: shippingPackage(row.product),
+      // Protocolo: a caixa do kit, cadastrada no próprio protocolo.
+      package: shippingPackage(row.product ?? row.protocol),
     };
   });
 }

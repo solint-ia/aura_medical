@@ -435,6 +435,38 @@ export function ProtocolVisualEditor({
           </AdminField>
         </SidebarSection>
 
+        <SidebarSection title="Frete" collapsible>
+          <div className="grid grid-cols-2 gap-3">
+            <SidebarInput
+              label="Peso (kg)"
+              hint="Ex.: 0,35"
+              value={form.weightKg ?? ""}
+              onChange={(value) => change("weightKg", value)}
+            />
+            <SidebarInput
+              label="Compr. (cm)"
+              type="number"
+              value={String(form.lengthCm ?? "")}
+              onChange={(value) => change("lengthCm", value)}
+            />
+            <SidebarInput
+              label="Largura (cm)"
+              type="number"
+              value={String(form.widthCm ?? "")}
+              onChange={(value) => change("widthCm", value)}
+            />
+            <SidebarInput
+              label="Altura (cm)"
+              type="number"
+              value={String(form.heightCm ?? "")}
+              onChange={(value) => change("heightCm", value)}
+            />
+          </div>
+          <p className="rounded-xl bg-raised p-3 text-xs text-content/60">
+            Medidas da caixa do kit pronta para envio. Sem as quatro, o frete usa o padrão de 10 × 15 × 20 cm e 0,5 kg.
+          </p>
+        </SidebarSection>
+
         <SidebarSection title="Uso interno" collapsible>
           <AdminField label="Nota" hint="Observação exibida no fim da página">
             <textarea
